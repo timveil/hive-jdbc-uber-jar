@@ -22,7 +22,8 @@ Please note this jar works with both kerberized and non-kerberized clusters.  Co
 
 You can download the latest binaries from the releases page:  https://github.com/timveil/hive-jdbc-uber-jar/releases
 
-* Updated for Apache Hive 3.1.2 - 07/05/20  __LATEST__
+* Updated for Apache Hive 3.1.3 - 12/29/26  __LATEST__
+* Updated for Apache Hive 3.1.2 - 07/05/20
 * Updated for HDP 2.6.5.0 - 07/04/18
 * Updated for HDP 2.6.3.0 - 11/01/17
 * Updated for HDP 2.6.1.0 - 06/08/17
@@ -237,7 +238,7 @@ Below is an example configuration using JetBrains [Data Grip](https://www.jetbra
 To build locally, you must have Maven installed and properly configured.  After that it's as simple as running `mvn clean package`.  A file called `hive-jdbc-uber-x.jar` will be created in your `target` directory.  The newly created jar will have the Hive JDBC driver as well as all required dependencies.
 
 # Logging
-All logging dependencies have been filtered and bridged with SLF4J in this jar and Log4J has been included as the logging implementation.  While no `log4j.properties` has been included in this jar, it's fairly easy to configure Log4J and DbVisualizer to debug what's happening inside JDBC.  To set up Log4J in DbVisualizer, do the following.
+All logging dependencies have been filtered and bridged with SLF4J in this jar.  No logging implementation is included, so the driver logs through whatever SLF4J provider your tool puts on the classpath; with none, SLF4J prints a short warning and discards driver logs.  It's fairly easy to configure Log4J and DbVisualizer to debug what's happening inside JDBC.  To set up Log4J in DbVisualizer, do the following.
 
 1. Create a `log4j.properties` file and put it somewhere easy to remember find on your workstation.  Below is a very simple example.
 
