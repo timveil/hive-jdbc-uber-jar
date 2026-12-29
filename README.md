@@ -1,10 +1,10 @@
-> **If you are feeling adventurous, I've been building my own Hive JDBC driver.  Check out that project here:  https://github.com/timveil/hive-jdbc.**
+> **If you are feeling adventurous, I've been building my own Hive JDBC driver.  Check out that project here:  https://github.com/timveil/hive-jdbc-driver.**
 
 
 
 # Update
 
-When I first created this project in 2014 the Hive project did not produce a "standalone" jar that reliably contained all required dependencies to successfully create a JDBC connection.  Since that time the community has resolved many, if not all, of those early issues.  As of today, the "standalone" jar published by recent versions of Hive make this project mostly obsolete.  You can grab the official Hive standalone jar using maven (see below).
+When I first created this project in 2014 the Hive project did not produce a "standalone" jar that reliably contained all required dependencies to successfully create a JDBC connection.  Since that time the community has resolved many, if not all, of those early issues.  As of today, the "standalone" jar published by recent versions of Hive makes this project mostly obsolete.  You can grab the official Hive standalone jar using maven (see below).
 
 ```xml
 <dependency>
@@ -16,7 +16,7 @@ When I first created this project in 2014 the Hive project did not produce a "st
 ```       
 
 ## Overview
-Sometimes you want to connect your favorite database query or visualization tool to Hive. I've found that this can be quite cumbersome, typically requiring you to copy jars from the Hadoop cluster to some place locally that can be read by your tool. Recent versions of Hive include a "standalone" jar, but even this does not include all required dependencies.  The goal of this simple maven project is to easily pull the required jars into a single place locally and create an "uber" or "standalone" jar that can be referenced by any JDBC compliant tool.
+Sometimes you want to connect your favorite database query or visualization tool to Hive. I've found that this can be quite cumbersome, typically requiring you to copy jars from the Hadoop cluster to some place locally that can be read by your tool. Hive publishes a "standalone" jar, but before Hive 2.2 it did not include all required dependencies (it fails with `NoClassDefFoundError: org/apache/hadoop/conf/Configuration` unless Hadoop's jars are also on the classpath).  The goal of this simple maven project is to easily pull the required jars into a single place locally and create an "uber" or "standalone" jar that can be referenced by any JDBC compliant tool.
 
 Please note this jar works with both kerberized and non-kerberized clusters.  Configuring tools to work against kerberized clusters is typically more involved and requires an understanding of Kerberos.  A full explanation of configuring Kerberos is outside the scope of this project.
 
@@ -100,7 +100,7 @@ This updated code is inserted into the final "uber" jar and replaces the copy of
 ## DbVisualizer (as of version 9.5.5)
 Below is an example configuration using [DbVisualizer](http://www.dbvis.com/):
 
-1. Open the Diver Manager dialog ("Tools" > "Driver Manager...") and hit the "Create a new driver" icon.
+1. Open the Driver Manager dialog ("Tools" > "Driver Manager...") and hit the "Create a new driver" icon.
 
 2. Fill in the information as seen below.  For the "Driver File Paths" you are pointing to `hive-jdbc-uber-x.jar`.
 
@@ -146,16 +146,15 @@ Below is an example configuration using JetBrains [DataGrip](https://www.jetbrai
 Connecting a JDBC tool to a kerberized cluster is a bit more complicated than connecting to a non-kerberized cluster.  Before getting started, ensure the following:
 
 * The `krb5.conf` file on your workstation matches the one on your cluster
-* You have a valid kerberos principal that can access the appropriate services your custer
+* You have a valid kerberos principal that can access the appropriate services on your cluster
 * You can successfully `kinit` from your workstation against the realm specified in your `krb5.conf` file
 
     ```bash
     # for example, from my Mac, i execute the following command
-    kinit -t /[path to my keytab]/tveil.keytab
+    kinit -kt /[path to my keytab]/tveil.keytab [my principal]
     ```
-* You have installed the [JCE](http://www.oracle.com/technetwork/java/javase/downloads/jce8-download-2133166.html) jars in the correct place.  The latest JCE jars have a modified date of `12/20/2013`.
-  * In DbVisualizer go to "Help" > "About" > "System Properties" and look for the `java.home` entry.  This should point to the JRE used by the tool.  Make sure the updated JCE jars are the `lib/security` directory under this folder.
-  * In DataGrip - todo  
+* Your tool runs on a JRE with unlimited-strength cryptography, which Kerberos's AES encryption types need.  Java 8u161 and later have it on by default; older Java 8 JREs need Oracle's JCE Unlimited Strength policy jars installed.
+  * In DbVisualizer go to "Help" > "About" > "System Properties" and look for the `java.home` entry.  This should point to the JRE used by the tool.  On an older JRE, make sure the JCE jars are in the `lib/security` directory under this folder.
 
 ## DbVisualizer (as of version 9.5.5)
 Below is an example configuration using [DbVisualizer](http://www.dbvis.com/) against a kerberized cluster:
@@ -177,7 +176,7 @@ Below is an example configuration using [DbVisualizer](http://www.dbvis.com/) ag
 
     ![](images/tool-properties.png)
 
-1. Open the Diver Manager dialog ("Tools" > "Driver Manager...") and hit the "Create a new driver" icon.
+1. Open the Driver Manager dialog ("Tools" > "Driver Manager...") and hit the "Create a new driver" icon.
 
 1. Fill in the information as seen below.  For the "Driver File Paths" you are pointing to `hive-jdbc-uber-x.jar`.
 
@@ -240,7 +239,9 @@ To build locally, you must have Maven installed and properly configured.  After 
 # Logging
 All logging dependencies have been filtered and bridged with SLF4J in this jar.  No logging implementation is included, so the driver logs through whatever SLF4J provider your tool puts on the classpath; with none, SLF4J prints a short warning and discards driver logs.  It's fairly easy to configure Log4J and DbVisualizer to debug what's happening inside JDBC.  To set up Log4J in DbVisualizer, do the following.
 
-1. Create a `log4j.properties` file and put it somewhere easy to remember find on your workstation.  Below is a very simple example.
+1. Add an SLF4J 2 provider for Log4J, such as [slf4j-reload4j](https://central.sonatype.com/artifact/org.slf4j/slf4j-reload4j) and [reload4j](https://central.sonatype.com/artifact/ch.qos.reload4j/reload4j), to the driver's "Driver File Paths" next to `hive-jdbc-uber-x.jar`.
+
+1. Create a `log4j.properties` file and put it somewhere easy to find on your workstation.  Below is a very simple example.
 
 ```log4j
 log4j.rootLogger=WARN, console
@@ -254,7 +255,7 @@ log4j.logger.org.apache.hadoop=DEBUG
 log4j.logger.org.apache.thrift=DEBUG
 ```
 
-2. Add the following JVM flag to DbVisualizer preferences (see "DbVisualizer" > "Preferences")
+1. Add the following JVM flag to DbVisualizer preferences (see "DbVisualizer" > "Preferences")
 
 ```dosini
 -Dlog4j.configuration=file:[path to your log4j.properties file]/log4j.properties
@@ -262,10 +263,10 @@ log4j.logger.org.apache.thrift=DEBUG
 
 You should now see driver logging in the DbVisualizer logs. 
 
-If the configuration doesn't work or you elect not to provide a `log4j.properties` file reference, you will see the following messages in your DbVisualizer log.  You can ignore these warnings if you are not interested in the driver logs.
+If you don't add a provider, you will see the following messages in your DbVisualizer log.  You can ignore these warnings if you are not interested in the driver logs.
 
 ```
-2017-08-09 17:24:39.750 INFO   786 [ExecutorRunner-pool-2-thread-1 - R.flush] log4j:WARN No appenders could be found for logger (org.apache.hive.jdbc.Utils).
-2017-08-09 17:24:39.751 INFO   786 [ExecutorRunner-pool-2-thread-1 - R.flush] log4j:WARN Please initialize the log4j system properly.
-2017-08-09 17:24:39.751 INFO   786 [ExecutorRunner-pool-2-thread-1 - R.flush] log4j:WARN See http://logging.apache.org/log4j/1.2/faq.html#noconfig for more info.
+SLF4J(W): No SLF4J providers were found.
+SLF4J(W): Defaulting to no-operation (NOP) logger implementation
+SLF4J(W): See https://www.slf4j.org/codes.html#noProviders for further details.
 ```
